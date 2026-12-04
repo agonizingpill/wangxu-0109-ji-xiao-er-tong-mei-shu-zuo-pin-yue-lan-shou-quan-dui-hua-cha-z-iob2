@@ -45,7 +45,14 @@ def make_index(conn, allowed):
     return entries
 
 
-def rank(conn, allowed, query):
+def rank(conn, allowed, query, weights=None, limit=6):
+    """Rank scoped segments with a caller-supplied field-weight set.
+
+    ``weights`` defaults to the live :data:`WEIGHTS` so existing callers keep
+    the production ranking. Evaluation passes the frozen current/trial maps
+    to compare weight sets against the same pinned corpus.
+    """
+    field_weights = WEIGHTS if weights is None else weights
     model = make_index(conn, allowed)
     query_terms = set(tokens(query))
     if not query_terms:
@@ -64,11 +71,11 @@ def rank(conn, allowed, query):
                 continue
             score = sum(log(1 + (len(model) - frequencies[t] + .5) / (frequencies[t] + .5))
                         * vector[t] / (vector[t] + .75) for t in sorted(hits))
-            total += WEIGHTS[field] * score
+            total += field_weights[field] * score
             matched[field] = sorted(hits)
         if matched:
             found.append({"work": key, **item["consent"], "score": round(total, 5), "matched": matched})
-    return sorted(found, key=lambda row: (-row["score"], row["work"]))[:6]
+    return sorted(found, key=lambda row: (-row["score"], row["work"]))[:limit]
 
 
 def explicit(conn, body, _role):

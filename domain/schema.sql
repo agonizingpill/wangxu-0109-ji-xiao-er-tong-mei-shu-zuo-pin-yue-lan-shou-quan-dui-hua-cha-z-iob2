@@ -24,3 +24,54 @@ CREATE TABLE evidence_packets(code TEXT PRIMARY KEY, dialogue TEXT NOT NULL, tur
     pass_code TEXT NOT NULL REFERENCES visitor_passes(code), bundle TEXT NOT NULL, digest TEXT NOT NULL,
     created_at INTEGER NOT NULL, UNIQUE(dialogue,turn_no),
     FOREIGN KEY(dialogue,turn_no) REFERENCES dialogue_turns(dialogue,turn_no));
+
+-- Weight A/B evaluation: pre-labeled questions, frozen batches and paired runs.
+CREATE TABLE eval_labeled_questions(
+    ref TEXT PRIMARY KEY,
+    query TEXT NOT NULL,
+    correct_work TEXT NOT NULL REFERENCES catalog_works(code),
+    pass_code TEXT NOT NULL REFERENCES visitor_passes(code),
+    note TEXT NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL
+);
+CREATE TABLE eval_batches(
+    code TEXT PRIMARY KEY,
+    title TEXT NOT NULL DEFAULT '',
+    trial_weights TEXT NOT NULL,
+    current_weights TEXT NOT NULL,
+    status TEXT NOT NULL CHECK(status IN ('created','running','completed')),
+    created_at INTEGER NOT NULL,
+    started_at INTEGER,
+    finished_at INTEGER
+);
+CREATE TABLE eval_questions(
+    batch TEXT NOT NULL REFERENCES eval_batches(code),
+    position INTEGER NOT NULL CHECK(position>0),
+    ref TEXT NOT NULL,
+    query TEXT NOT NULL,
+    correct_work TEXT NOT NULL,
+    pass_code TEXT NOT NULL,
+    scope_snapshot TEXT,
+    scope_digest TEXT,
+    PRIMARY KEY(batch,position),
+    UNIQUE(batch,ref)
+);
+CREATE TABLE eval_pairs(
+    batch TEXT NOT NULL,
+    position INTEGER NOT NULL,
+    status TEXT NOT NULL CHECK(status IN ('pending','paired','void')),
+    current_rank TEXT,
+    trial_rank TEXT,
+    current_ranking TEXT,
+    trial_ranking TEXT,
+    current_top3_hit INTEGER NOT NULL DEFAULT 0 CHECK(current_top3_hit IN (0,1)),
+    trial_top3_hit INTEGER NOT NULL DEFAULT 0 CHECK(trial_top3_hit IN (0,1)),
+    completed_at INTEGER,
+    voided_at INTEGER,
+    void_reason TEXT,
+    recomputed_current_rank TEXT,
+    recomputed_trial_rank TEXT,
+    recomputed_at INTEGER,
+    PRIMARY KEY(batch,position),
+    FOREIGN KEY(batch,position) REFERENCES eval_questions(batch,position)
+);

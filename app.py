@@ -9,6 +9,7 @@ from tempfile import TemporaryDirectory
 
 from runtime import auth, dispatch, gateway, services, storage, web
 from runtime.errors import BusinessError
+from domain import evaluation
 
 
 def parser():
@@ -24,6 +25,8 @@ def parser():
     call.add_argument("--body", default="{}")
     call.add_argument("--role", choices=auth.ROLES, default="viewer")
     call.add_argument("--request-key")
+    evaluate = commands.add_parser("eval", help="Run a paired weights evaluation from a JSON spec")
+    evaluate.add_argument("--spec", required=True, help="JSON file with batch, trial_weights and questions")
     ls = commands.add_parser("commands", help="List operations for a role")
     ls.add_argument("--role", choices=auth.ROLES, default="viewer")
     for name, help_text in (("monitor", "Run a background operation"), ("health", "Check a background process")):
@@ -60,6 +63,9 @@ def main(argv=None):
             outcome = seed(args.database)
         elif args.action == "demo":
             outcome = demo()
+        elif args.action == "eval":
+            spec = json.loads(Path(args.spec).read_text(encoding="utf-8"))
+            outcome = evaluation.run_spec(args.database, spec)
         elif args.action == "health":
             return 0 if services.healthy(args.service) else 1
         elif args.action == "monitor":
@@ -74,7 +80,7 @@ def main(argv=None):
             return 0
         print(dispatch.canonical(outcome))
         return 0
-    except (BusinessError, ValueError) as error:
+    except (BusinessError, ValueError, OSError) as error:
         result = error.payload() if isinstance(error, BusinessError) else {"error": "invalid_input", "detail": str(error)}
         print(dispatch.canonical(result), file=sys.stderr)
         return 2

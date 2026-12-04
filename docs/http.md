@@ -5,3 +5,5 @@ A client posts a JSON object with `role` and `password` to `/session`. Send the 
 Supply an `Idempotency-Key` for a mutation that may be retried. The same operation, role and body return the stored result. Reusing the key with a different body returns 409. An operation that fails rolls back its mutation and its reply record.
 
 `GET /health` checks the database connection without requiring a session. Request bodies are limited to 256 KiB. Keep session responses out of logs.
+
+The weight evaluation workflow additionally exposes `GET /eval/review?batch=<code>` (bearer session required; operator/admin) which runs revocation reconciliation and returns the common paired sample count plus both arms' top-3 hit rates. The same result is available through `POST /commands/eval.review`; see [evaluation.md](evaluation.md) for the full workflow and command list.

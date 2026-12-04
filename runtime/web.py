@@ -3,7 +3,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import logging
 import os
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 from runtime import auth, dispatch, storage
 from runtime.errors import BusinessError
@@ -48,6 +48,12 @@ class Handler(BaseHTTPRequestHandler):
         role = auth.identify(self.headers.get("Authorization"))
         if method == "GET" and path == "/commands":
             return {"commands": dispatch.list_for(role)}
+        if method == "GET" and path in ("/eval/review", "/review"):
+            query = parse_qs(urlsplit(self.path).query)
+            batch = query.get("batch", [""])[0].strip()
+            if not batch:
+                raise BusinessError("The review endpoint requires ?batch=<code>", 400, code="eval_batch_input")
+            return dispatch.invoke("eval.review", {"batch": batch}, role)
         fields = path.split("/")
         if method != "POST" or len(fields) != 3 or fields[1] != "commands":
             raise BusinessError("Resource not found", 404)

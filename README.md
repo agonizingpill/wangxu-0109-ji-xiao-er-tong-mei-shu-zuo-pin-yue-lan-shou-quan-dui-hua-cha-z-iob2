@@ -19,3 +19,7 @@ Python 3.11.2 标准库。执行 `python3 -m app seed`、`python3 -m app demo` �
 7. 11:15 第二项在当前授权下继续可查，主管可在单独新事件后发新令牌。
 
 更多资料见 [授权流程](docs/exhibit-access.md) 和 [对话证据](docs/answer-evidence.md)。
+
+## 权重对照评测
+
+整理员可用预先标好正解作品的问句，把试用查找权重与现用权重按开跑时的同一阅览范围成对比较前三命中率：批次冻结问句与范围快照，凑齐一对才计成绩，支持 `limit` 分块与中断续跑（已成对结果沿用）；撤权导致语料失效时，复核会把相关问句整对作废并重算两边指标。`python3 -m app call eval.create/eval.run/eval.review --role operator` 或 `python3 -m app eval --spec eval-spec.json` 即可运行，`GET /eval/review?batch=<批次>` 返回共同样本数与两边前三命中率。规则、表结构与示例见 [权重对照评测](docs/evaluation.md)，测试见 `tests/test_evaluation.py`。

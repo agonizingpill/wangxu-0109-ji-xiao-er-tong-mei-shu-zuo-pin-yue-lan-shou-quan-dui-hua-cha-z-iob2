@@ -1,5 +1,5 @@
 """Expose a scoped synthetic gallery with separate curatorial and pass interfaces."""
-from domain import catalog, dialogue, evidence, permissions, retrieval
+from domain import catalog, dialogue, evaluation, evidence, permissions, retrieval
 
 ROLES = {"admin", "operator", "viewer"}
 CURATOR = {"admin", "operator"}
@@ -37,6 +37,22 @@ OPERATIONS = {
     "evidence.quote": (evidence.quotes, ROLES),
     "evidence.verify": (evidence.verify_packed_digest, ROLES),
     "evidence.history": (evidence.history, ROLES),
+    # Paired retrieval-weight evaluation (organizer workflow).
+    "eval.label": (evaluation.add_label, CURATOR),
+    "eval.labels": (evaluation.add_labels, CURATOR),
+    "eval.create": (evaluation.create_batch, CURATOR),
+    "eval.batch_create": (evaluation.create_batch, CURATOR),
+    "eval.evaluate": (evaluation.evaluate, CURATOR),
+    "eval.compare": (evaluation.evaluate, CURATOR),
+    "eval.run": (evaluation.run, CURATOR),
+    "eval.execute": (evaluation.run, CURATOR),
+    "eval.review": (evaluation.review, CURATOR),
+    "eval.recheck": (evaluation.recheck, CURATOR),
+    "eval.report": (evaluation.review, CURATOR),
+    "eval.summary": (evaluation.review, CURATOR),
+    "eval.detail": (evaluation.detail, CURATOR),
+    "eval.list": (evaluation.list_batches, CURATOR),
+    "eval.batches": (evaluation.list_batches, CURATOR),
 }
 
 NO_REPLAY = {name for name in OPERATIONS if name.startswith(("pass.", "search.", "dialogue.", "evidence."))}
